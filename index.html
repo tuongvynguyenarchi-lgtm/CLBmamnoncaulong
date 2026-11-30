@@ -64,11 +64,14 @@ const dv=s=>{const[y,m,d]=String(s).slice(0,10).split('-').map(Number);return WD
 const fd=s=>String(s).slice(0,10).split('-').reverse().join('/');
 const fh=h=>String(h).slice(11,16)+' · '+String(h).slice(8,10)+'/'+String(h).slice(5,7);
 let quiet=false,busyF=false;
-const API_URL='https://script.google.com/macros/s/AKfycbzQxsW1M3lrT-pMZvSMkBCzld0nS5-NkSyxAn6i2IInT9jWU7BRTcinne1MynrbOR4/exec';
+let lastErr='';
+const API_URL='';
 const call=(fn,...a)=>new Promise(ok=>{
-const bad=e=>{if(!quiet)alert(e&&e.message||e);ok(null)};
+const bad=e=>{lastErr=String(e&&e.message||e);if(!quiet)alert(lastErr);ok(null)};
 if(typeof google!=='undefined'&&google.script&&google.script.run){try{google.script.run.withSuccessHandler(r=>ok(r===undefined?true:r)).withFailureHandler(bad)[fn](...a)}catch(e){bad(e)}}
-else if(API_URL){fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args:a})}).then(r=>r.json()).then(j=>j.ok?ok(j.r===undefined?true:j.r):bad(j.e)).catch(()=>bad('Không kết nối được máy chủ'))}
+else if(API_URL){
+if(!/^https:\/\/script\.google\.com\/macros\/s\/[^\/]+\/exec$/.test(API_URL))return bad('API_URL chưa đúng dạng https://script.google.com/macros/s/.../exec (không có dấu cách, kết thúc bằng /exec)');
+fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args:a})}).then(r=>r.text()).then(t=>{let j;try{j=JSON.parse(t)}catch(e){return bad('Máy chủ không trả về dữ liệu đúng. Hãy kiểm tra: Code.gs mới (có doPost) đã Triển khai Phiên bản mới, và quyền truy cập là "Bất kỳ ai".')}j.ok?ok(j.r===undefined?true:j.r):bad(j.e)}).catch(e=>bad('Không kết nối được máy chủ ('+(e&&e.message||'lỗi mạng')+'). Hãy kiểm tra quyền truy cập của bản triển khai là "Bất kỳ ai".'))}
 else bad('Chưa cấu hình API_URL')});
 const busy=v=>{busyF=v;ld.className='';if(v){void ld.offsetWidth;ld.className='on'}};
 let U=null,D=null,tab='Buổi',ui={};
@@ -194,7 +197,7 @@ app.onclick=e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)act[b.dat
 app.onchange=e=>{if(e.target.id==='bn'&&!$('#bh').value)$('#bh').value=e.target.value+'T18:00'};
 const fail=e=>{app.innerHTML=head('Quỹ CLB','Có lỗi')+`<div class="b"><div class="c"><span class="m">Không hiển thị được app</span><span class="t">${esc(e&&e.message||e)}</span><span class="t">Hãy chắc chắn đã dán đủ Code.gs và Index.html mới, rồi triển khai Phiên bản mới.</span><button class="btn pr" data-a="out">Đăng nhập lại</button></div></div>`};
 window.addEventListener('error',e=>{if(!app.innerHTML.trim())fail(e.error||e.message)});
-(async()=>{try{if(!NAMES){quiet=true;NAMES=(await call('names'))||[];quiet=false}
+(async()=>{try{if(!NAMES){quiet=true;const nn=await call('names');quiet=false;if(!nn){fail(lastErr||'Không tải được danh sách thành viên');return}NAMES=nn}
 let s=null,c=null;try{s=JSON.parse(localStorage.getItem('clbU'));c=JSON.parse(localStorage.getItem('clbD'))}catch(e){}
 if(c&&!c.top)c=null;
 if(!s){render();return}
