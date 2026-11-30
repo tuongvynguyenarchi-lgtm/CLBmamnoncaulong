@@ -65,7 +65,7 @@ const fd=s=>String(s).slice(0,10).split('-').reverse().join('/');
 const fh=h=>String(h).slice(11,16)+' · '+String(h).slice(8,10)+'/'+String(h).slice(5,7);
 let quiet=false,busyF=false;
 let lastErr='';
-const API_URL='';
+const API_URL='https://script.google.com/macros/s/AKfycbzQxsW1M3lrT-pMZvSMkBCzld0nS5-NkSyxAn6i2IInT9jWU7BRTcinne1MynrbOR4/exec';
 const call=(fn,...a)=>new Promise(ok=>{
 const bad=e=>{lastErr=String(e&&e.message||e);if(!quiet)alert(lastErr);ok(null)};
 if(typeof google!=='undefined'&&google.script&&google.script.run){try{google.script.run.withSuccessHandler(r=>ok(r===undefined?true:r)).withFailureHandler(bad)[fn](...a)}catch(e){bad(e)}}
